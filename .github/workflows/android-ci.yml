@@ -17,38 +17,66 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
+
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
           cache: gradle
-      - name: Set up Gradle 8.5
+
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.5'
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-      - name: Install Android SDK components
+        with:
+          # "tools" is a removed SDK package and causes sdkmanager to fail.
+          packages: platform-tools
+
+      - name: Accept Android SDK licenses
+        shell: bash
         run: |
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager 'platforms;android-34' 'build-tools;34.0.0' 'ndk;26.1.10909125' 'cmake;3.22.1'
-      - name: Verify Gradle
-        run: gradle --version
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null
+
+      - name: Install Android SDK components
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install \
+            'platforms;android-34' \
+            'build-tools;34.0.0' \
+            'ndk;26.1.10909125' \
+            'cmake;3.22.1'
+
+      - name: Verify toolchain
+        run: |
+          java -version
+          gradle --version
+          sdkmanager --list_installed
+
       - name: Android lint
         run: gradle lintDebug --stacktrace --no-daemon
+
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace --no-daemon
+
       - name: Build release APK
         run: gradle assembleRelease --stacktrace --no-daemon
+
       - name: Upload APKs and lint report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: zesty-craft-build-${{ github.run_number }}
           path: |
             app/build/outputs/apk/**/*.apk
             app/build/reports/lint-results*.html
-          if-no-files-found: error
+          # A failed build must be reported by its build step, not hidden
+          # behind a second "no artifacts found" error.
+          if-no-files-found: warn
           retention-days: 14

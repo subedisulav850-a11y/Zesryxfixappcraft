@@ -1,0 +1,27 @@
+ZESTY CRAFT ANDROID PROJECT - REPAIR AUDIT
+
+Changes applied:
+- Corrected the logo resource extension: the supplied .png was actually JPEG data; it is now .jpg while keeping the Android resource name logo_zesty.
+- Removed the machine-specific local.properties file.
+- Hardened the manifest by disabling cleartext HTTP and removing unused broad permissions.
+- Removed password persistence. The service no longer saves the supplied password to SharedPreferences.
+- Restricted native module names to zc_00.bin through zc_99.bin at the Java boundary.
+- Removed the encrypted-blob fallback that could return undecoded bytes as if they were valid module data.
+- Added native decoder null/length checks, safer inflate error handling, and explicit zlib linkage.
+- Removed a hard-coded fake guard token.
+- Removed randomly simulated likes/joins/matches. The engine now reports no fabricated activity and stays idle until a real backend is implemented.
+- Reworked GitHub Actions to install Gradle 8.5 and fail on build/lint errors instead of hiding failures with `|| true`.
+- Added optional release signing configuration using GitHub Actions secrets.
+
+Validation performed in this environment:
+- ZIP archive integrity check passed.
+- All Android XML files parsed successfully.
+- All Java R.id references found in source have matching XML IDs.
+- The logo's actual JPEG content now has the matching .jpg extension.
+
+Important limitations / not falsely certified:
+- A full Android Gradle build could not be run here because this environment has no Android SDK or Gradle installation and network access is unavailable.
+- The Gradle wrapper JAR was missing from the original upload and could not be downloaded here. GitHub Actions now installs Gradle 8.5 directly, so CI does not depend on that missing JAR. On Termux, install Gradle 8.5 or run the build in GitHub Actions.
+- The included encoded module blobs do not decode with the key/algorithm currently present in the uploaded native source. Their original encoding key/format or original source modules are required to restore those modules. The app now reports decode failure instead of silently treating encrypted bytes as decoded code.
+- The background engine is intentionally idle. Real game operations require a verified, authorized backend implementation; no simulated success counters are shown.
+- XOR obfuscation and anti-debug checks are not strong cryptographic protection. Do not store API secrets in the APK.

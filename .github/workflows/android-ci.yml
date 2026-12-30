@@ -1,3 +1,4 @@
+
 name: Zesty Craft CI
 
 on:
@@ -15,6 +16,7 @@ jobs:
     name: Build and lint
     runs-on: ubuntu-latest
     timeout-minutes: 45
+
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -34,14 +36,15 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          # "tools" is a removed SDK package and causes sdkmanager to fail.
           packages: platform-tools
 
       - name: Accept Android SDK licenses
         shell: bash
         run: |
           set -euo pipefail
+          set +o pipefail
           yes | sdkmanager --licenses >/dev/null
+          set -o pipefail
 
       - name: Install Android SDK components
         shell: bash
@@ -54,7 +57,9 @@ jobs:
             'cmake;3.22.1'
 
       - name: Verify toolchain
+        shell: bash
         run: |
+          set -euo pipefail
           java -version
           gradle --version
           sdkmanager --list_installed
@@ -76,7 +81,5 @@ jobs:
           path: |
             app/build/outputs/apk/**/*.apk
             app/build/reports/lint-results*.html
-          # A failed build must be reported by its build step, not hidden
-          # behind a second "no artifacts found" error.
           if-no-files-found: warn
           retention-days: 14

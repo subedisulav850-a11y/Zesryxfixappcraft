@@ -1,0 +1,54 @@
+name: Zesty Craft CI
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Set up Gradle 8.5
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android SDK components
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager 'platforms;android-34' 'build-tools;34.0.0' 'ndk;26.1.10909125' 'cmake;3.22.1'
+      - name: Verify Gradle
+        run: gradle --version
+      - name: Android lint
+        run: gradle lintDebug --stacktrace --no-daemon
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace --no-daemon
+      - name: Build release APK
+        run: gradle assembleRelease --stacktrace --no-daemon
+      - name: Upload APKs and lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zesty-craft-build-${{ github.run_number }}
+          path: |
+            app/build/outputs/apk/**/*.apk
+            app/build/reports/lint-results*.html
+          if-no-files-found: error
+          retention-days: 14
